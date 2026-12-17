@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audify — Pemutar Musik Full Lagu</title>
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --surface: #181818;
+      --surface-2: #242424;
+      --surface-hover: #2e2e2e;
+      --text: #f5f5f5;
+      --muted: #a7a7a7;
+      --accent: #1db954;
+      --accent-hover: #1ed760;
+      --danger: #f15e6c;
+      --border: #2a2a2a;
+      --player-h: 96px;
+      --sidebar-w: 245px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    .hidden { display: none !important; }
+
+    .app {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) 1fr;
+      min-height: 100vh;
+      padding-bottom: var(--player-h);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: #000;
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 0;
+      height: calc(100vh - var(--player-h));
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 10px;
+      font-weight: 800;
+      font-size: 1.18rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #000;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.93rem;
+      font-weight: 600;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .nav-btn:hover {
+      color: var(--text);
+      background: var(--surface);
+    }
+
+    .nav-btn.active {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .badge {
+      background: var(--surface-hover);
+      color: var(--text);
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .sidebar-note {
+      margin-top: auto;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.77rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .sidebar-note strong {
+      color: var(--text);
+    }
+
+    /* Main */
+    .main {
+      background: linear-gradient(180deg, #1b2e22 0%, var(--bg) 230px);
+      padding: 20px 24px 40px;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .search-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 240px;
+      max-width: 560px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 8px 6px 16px;
+    }
+
+    .search-form:focus-within {
+      border-color: var(--accent);
+    }
+
+    .search-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.94rem;
+      outline: none;
+      min-width: 0;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+
+    .btn-secondary:hover { background: var(--surface-hover); }
+
+    .filters-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .chip:hover { background: rgba(255, 255, 255, 0.16); }
+
+    .chip.active {
+      background: var(--text);
+      color: #000;
+      font-weight: 700;
+    }
+
+    .time-select {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .status {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+      min-height: 20px;
+    }
+
+    .status.error { color: var(--danger); }
+
+    /* Dropzone Lokal */
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      padding: 22px;
+      text-align: center;
+      margin-bottom: 18px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.5;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(29, 185, 84, 0.08);
+      color: var(--text);
+    }
+
+    /* Track Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      min-width: 0;
+    }
+
+    .card:hover { background: var(--surface-2); }
+
+    .card.playing {
+      border-color: var(--accent);
+      background: var(--surface-2);
+    }
+
+    .cover-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #2b2b2b;
+    }
+
+    .cover {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .dur-pill {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      backdrop-filter: blur(4px);
+    }
+
+    .card-play {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: #000;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.18s, transform 0.18s, background 0.15s;
+    }
+
+    .card:hover .card-play,
+    .card.playing .card-play {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .card-play:hover {
+      background: var(--accent-hover);
+      transform: scale(1.06);
+    }
+
+    .card-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-artist {
+      font-size: 0.81rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-meta {
+      font-size: 0.73rem;
+      color: #848484;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 3px;
+    }
+
+    .source-link {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .source-link:hover {
+      color: var(--text);
+      border-color: var(--muted);
+    }
+
+    .remove-btn {
+      font-size: 0.72rem;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .remove-btn:hover {
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      padding: 6px;
+      border-radius: 50%;
+      transition: color 0.15s;
+    }
+
+    .icon-btn:hover { color: var(--text); }
+    .icon-btn.active { color: var(--accent); }
+    .icon-btn.liked { color: var(--danger); }
+
+    .empty {
+      grid-column: 1 / -1;
+      padding: 40px 20px;
+      text-align: center;
+      background: var(--surface);
+      border-radius: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 0.92rem;
+    }
+
+    .load-more-wrap {
+      margin-top: 22px;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* Bottom Player */
+    .player {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--player-h);
+      background: #141414;
+      border-top: 1px solid var(--border);
+      padding: 10px 18px;
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 0.85fr;
+      align-items: center;
+      gap: 16px;
+      z-index: 20;
+    }
+
+    .now-playing {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .player-cover {
+      width: 56px;
+      height: 56px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: #2b2b2b;
+      flex-shrink: 0;
+    }
+
+    .player-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .player-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-artist {
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .player-sub {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 3px;
+      font-size: 0.7rem;
+    }
+
+    .full-tag {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .player-source-link {
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    .player-source-link:hover {
+      color: var(--text);
+      text-decoration: underline;
+    }
+
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .play-main {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: var(--text);
+      color: #000;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+
+    .play-main:hover { transform: scale(1.06); }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 500px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .range {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 4px;
+    }
+
+    .volume-col {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .volume-range {
+      width: 100px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Mobile */
+    @media (max-width: 820px) {
+      :root { --player-h: 132px; }
+
+      .app { grid-template-columns: 1fr; }
+
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 12px 14px;
+        gap: 10px;
+      }
+
+      .nav {
+        flex-direction: row;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+
+      .nav-btn {
+        width: auto;
+        white-space: nowrap;
+        padding: 8px 12px;
+      }
+
+      .sidebar-note { display: none; }
+
+      .main { padding: 16px; }
+
+      .chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        max-width: 100%;
+        padding-bottom: 4px;
+      }
+
+      .grid {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+      }
+
+      .card-play {
+        opacity: 1;
+        transform: translateY(0);
+        width: 36px;
+        height: 36px;
+      }
+
+      .player {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        padding: 10px 14px;
+      }
+
+      .volume-col { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M9 18V6l10-2v12"></path>
+            <circle cx="6.5" cy="18" r="2.5"></circle>
+            <circle cx="16.5" cy="16" r="2.5"></circle>
+          </svg>
+        </span>
+        <span>Audify</span>
+      </div>
+
+      <nav class="nav" aria-label="Navigasi utama">
+        <button type="button" class="nav-btn active" id="tabTrending">
+          <span class="nav-btn-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+              <polyline points="17 6 23 6 23 12"></polyline>
+            </svg>
+            Trending
+          </span>
+        </button>
+
+        <button type="button" class="nav-btn" id="tabSearch">
+          <span class="nav-btn-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            Pencarian
+          </span>
+        </button>
+
+        <button type="button" class="nav-btn" id="tabFavorites">
+          <span class="nav-btn-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+            Favorit
+          </span>
+          <span class="badge" id="favCount">0</span>
+        </button>
+
+        <button type="button" class="nav-btn" id="tabLocal">
+          <span class="nav-btn-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+            Lokal (MP3)
+          </span>
+          <span class="badge" id="localCount">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-note">
+        <strong>Full lagu, tanpa login.</strong> Streaming online berasal dari katalog terbuka <strong>Audius API</strong> (artis independen, remix &amp; cover). Untuk lagu koleksi pribadi apa pun, buka tab <strong>Lokal (MP3)</strong>.
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <form class="search-form" id="searchForm">
+          <input
+            type="search"
+            class="search-input"
+            id="searchInput"
+            placeholder="Cari lagu penuh di Audius (mis. lofi, synthwave, jazz, remix)..."
+            autocomplete="off"
+          />
+          <button type="submit" class="btn-primary">Cari</button>
+        </form>
+
+        <label class="btn-secondary" for="localFileInput" style="cursor:pointer;">
+          + Tambah MP3 Lokal
+        </label>
+        <input type="file" id="localFileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" multiple hidden />
+      </div>
+
+      <div class="filters-row" id="trendingFilters">
+        <div class="chips" id="genreChips">
+          <button type="button" class="chip active" data-genre="">Semua</button>
+          <button type="button" class="chip" data-genre="Electronic">Electronic</button>
+          <button type="button" class="chip" data-genre="Pop">Pop</button>
+          <button type="button" class="chip" data-genre="Hip-Hop/Rap">Hip-Hop/Rap</button>
+          <button type="button" class="chip" data-genre="R&B/Soul">R&amp;B/Soul</button>
+          <button type="button" class="chip" data-genre="Jazz">Jazz</button>
+          <button type="button" class="chip" data-genre="Acoustic">Acoustic</button>
+          <button type="button" class="chip" data-genre="Ambient">Ambient</button>
+          <button type="button" class="chip" data-genre="Rock">Rock</button>
+        </div>
+
+        <select class="time-select" id="timeSelect" aria-label="Rentang waktu trending">
+          <option value="week">Minggu Ini</option>
+          <option value="month">Bulan Ini</option>
+          <option value="allTime">Sepanjang Masa</option>
+        </select>
+      </div>
+
+      <div class="section-head">
+        <h1 class="section-title" id="sectionTitle">Trending — Semua Genre</h1>
+        <button type="button" class="btn-secondary hidden" id="clearLocalBtn">Hapus Semua Lokal</button>
+      </div>
+
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+
+      <div class="dropzone hidden" id="localDropzone">
+        Seret &amp; lepas file audio (MP3, WAV, M4A, OGG, FLAC) ke sini, atau klik <strong>+ Tambah MP3 Lokal</strong> di atas.
+        File diputar penuh langsung di browser tanpa diunggah ke server.
+      </div>
+
+      <div class="grid" id="trackGrid"></div>
+
+      <div class="load-more-wrap hidden" id="loadMoreWrap">
+        <button type="button" class="btn-secondary" id="loadMoreBtn">Muat Lebih Banyak</button>
+      </div>
+    </main>
+  </div>
+
+  <footer class="player">
+    <div class="now-playing">
+      <img id="playerCover" class="player-cover" alt="Sampul lagu" />
+      <div class="player-meta">
+        <div class="player-title" id="playerTitle">Belum ada lagu diputar</div>
+        <div class="player-artist" id="playerArtist">Klik lagu mana saja untuk memutar penuh</div>
+        <div class="player-sub">
+          <span class="full-tag hidden" id="playerSourceTag">FULL LAGU</span>
+          <a id="playerSourceLink" class="player-source-link hidden" target="_blank" rel="noopener noreferrer">Buka di Audius</a>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" id="playerLikeBtn" title="Simpan ke Favorit" aria-label="Simpan ke Favorit"></button>
+    </div>
+
+    <div class="controls-col">
+      <div class="controls">
+        <button type="button" class="icon-btn" id="shuffleBtn" title="Acak (Shuffle)" aria-label="Acak">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="16 3 21 3 21 8"></polyline>
+            <line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline>
+            <line x1="15" y1="15" x2="21" y2="21"></line>
+            <line x1="4" y1="4" x2="9" y2="9"></line>
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn" id="prevBtn" title="Sebelumnya" aria-label="Sebelumnya">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="play-main" id="playBtn" title="Putar / Jeda (Spasi)" aria-label="Putar atau jeda"></button>
+
+        <button type="button" class="icon-btn" id="nextBtn" title="Berikutnya" aria-label="Berikutnya">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn" id="repeatBtn" title="Ulangi (Off)" aria-label="Ulangi">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="17 1 21 5 17 9"></polyline>
+            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+            <polyline points="7 23 3 19 7 15"></polyline>
+            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="progress-wrap">
+        <span id="currentTime">0:00</span>
+        <input type="range" class="range" id="seekBar" min="0" max="100" step="0.1" value="0" aria-label="Progres lagu" />
+        <span id="totalTime">0:00</span>
+      </div>
+    </div>
+
+    <div class="volume-col">
+      <button type="button" class="icon-btn" id="muteBtn" title="Bisukan / Suara" aria-label="Bisukan atau aktifkan suara"></button>
+      <input type="range" class="volume-range" id="volumeBar" min="0" max="1" step="0.02" value="0.8" aria-label="Volume" />
+    </div>
+  </footer>
+
+  <audio id="audio" preload="none"></audio>
+
+  <script>
+    const API_BASE = 'https://api.audius.co/v1';
+    const APP_NAME = 'AuraPlayWeb';
+    const SEARCH_LIMIT = 24;
+    const TRENDING_LIMIT = 30;
+    const FAVORITES_KEY = 'auraplay_audius_favorites_v1';
+
+    const PLAY_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>';
+    const PAUSE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"></path></svg>';
+    const HEART_OUTLINE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>';
+    const HEART_FILLED = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>';
+    const VOL_ON_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>';
+    const VOL_OFF_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>';
+    const DEFAULT_COVER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Crect width='320' height='320' fill='%23262626'/%3E%3Ccircle cx='160' cy='160' r='64' fill='none' stroke='%23555' stroke-width='14'/%3E%3Ccircle cx='160' cy='160' r='14' fill='%23555'/%3E%3C/svg%3E";
+
+    const trendingCache = new Map();
+
+    const state = {
+      view: 'trending', // 'trending' | 'search' | 'favorites' | 'local'
+      genre: '',
+      time: 'week',
+      trendingTracks: [],
+      searchQuery: '',
+      searchTracks: [],
+      searchOffset: 0,
+      searchHasMore: false,
+      favorites: loadFavorites(),
+      localTracks: [],
+      queue: [],
+      currentIndex: -1,
+      currentTrack: null,
+      shuffle: false,
+      repeatMode: 'off', // 'off' | 'all' | 'one'
+      isSeeking: false,
+      lastVolume: 0.8,
+      consecutiveErrors: 0,
+      requestSeq: 0
+    };
+
+    const el = {
+      audio: document.getElementById('audio'),
+      tabTrending: document.getElementById('tabTrending'),
+      tabSearch: document.getElementById('tabSearch'),
+      tabFavorites: document.getElementById('tabFavorites'),
+      tabLocal: document.getElementById('tabLocal'),
+      favCount: document.getElementById('favCount'),
+      localCount: document.getElementById('localCount'),
+      searchForm: document.getElementById('searchForm'),
+      searchInput: document.getElementById('searchInput'),
+      localFileInput: document.getElementById('localFileInput'),
+      trendingFilters: document.getElementById('trendingFilters'),
+      genreChips: document.getElementById('genreChips'),
+      timeSelect: document.getElementById('timeSelect'),
+      sectionTitle: document.getElementById('sectionTitle'),
+      clearLocalBtn: document.getElementById('clearLocalBtn'),
+      status: document.getElementById('status'),
+      localDropzone: document.getElementById('localDropzone'),
+      trackGrid: document.getElementById('trackGrid'),
+      loadMoreWrap: document.getElementById('loadMoreWrap'),
+      loadMoreBtn: document.getElementById('loadMoreBtn'),
+      playerCover: document.getElementById('playerCover'),
+      playerTitle: document.getElementById('playerTitle'),
+      playerArtist: document.getElementById('playerArtist'),
+      playerSourceTag: document.getElementById('playerSourceTag'),
+      playerSourceLink: document.getElementById('playerSourceLink'),
+      playerLikeBtn: document.getElementById('playerLikeBtn'),
+      shuffleBtn: document.getElementById('shuffleBtn'),
+      prevBtn: document.getElementById('prevBtn'),
+      playBtn: document.getElementById('playBtn'),
+      nextBtn: document.getElementById('nextBtn'),
+      repeatBtn: document.getElementById('repeatBtn'),
+      currentTime: document.getElementById('currentTime'),
+      totalTime: document.getElementById('totalTime'),
+      seekBar: document.getElementById('seekBar'),
+      muteBtn: document.getElementById('muteBtn'),
+      volumeBar: document.getElementById('volumeBar')
+    };
+
+    el.playBtn.innerHTML = PLAY_SVG;
+    el.playerLikeBtn.innerHTML = HEART_OUTLINE;
+    el.muteBtn.innerHTML = VOL_ON_SVG;
+    el.playerCover.src = DEFAULT_COVER;
+    el.audio.volume = Number(el.volumeBar.value);
+
+    function safeHttpUrl(url) {
+      return typeof url === 'string' && /^https?:\/\//i.test(url) ? url : '';
+    }
+
+    function formatTime(seconds) {
+      if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+      const total = Math.floor(seconds);
+      const hrs = Math.floor(total / 3600);
+      const mins = Math.floor((total % 3600) / 60);
+      const secs = total % 60;
+      if (hrs > 0) {
+        return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+      return `${mins}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function formatPlays(num) {
+      if (!Number.isFinite(num) || num <= 0) return '';
+      if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)} jt putar`;
+      if (num >= 1_000) return `${(num / 1_000).toFixed(1)} rb putar`;
+      return `${num} putar`;
+    }
+
+    function setStatus(message, isError = false) {
+      el.status.textContent = message;
+      el.status.classList.toggle('error', isError);
+    }
+
+    function loadFavorites() {
+      try {
+        const raw = localStorage.getItem(FAVORITES_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(parsed)) return [];
+        return parsed
+          .filter((item) => item && typeof item.id === 'string' && !item.isLocal && safeHttpUrl(item.streamUrl))
+          .map((item) => ({
+            ...item,
+            artwork: safeHttpUrl(item.artwork) || DEFAULT_COVER,
+            artworkSmall: safeHttpUrl(item.artworkSmall) || DEFAULT_COVER,
+            sourceUrl: safeHttpUrl(item.sourceUrl),
+            isLocal: false
+          }));
+      } catch {
+        return [];
+      }
+    }
+
+    function saveFavorites() {
+      try {
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(state.favorites));
+      } catch {
+        // Abaikan jika penyimpanan browser dinonaktifkan
+      }
+      el.favCount.textContent = String(state.favorites.length);
+    }
+
+    function isFavorite(id) {
+      return state.favorites.some((t) => t.id === id);
+    }
+
+    function toggleFavorite(track) {
+      if (!track || track.isLocal) return;
+      if (isFavorite(track.id)) {
+        state.favorites = state.favorites.filter((t) => t.id !== track.id);
+      } else {
+        state.favorites.unshift(track);
+      }
+      saveFavorites();
+      updatePlayerLike();
+      renderCurrentView();
+    }
+
+    function normalizeAudiusTrack(item) {
+      if (!item || !item.id) return null;
+      // Saring lagu yang tidak bisa di-stream atau terkunci (gated)
+      if (item.is_streamable === false) return null;
+      if (item.is_stream_gated === true) return null;
+      if (item.access && item.access.stream === false) return null;
+
+      const art = item.artwork || {};
+      const artwork =
+        safeHttpUrl(art['480x480']) ||
+        safeHttpUrl(art['1000x1000']) ||
+        safeHttpUrl(art['150x150']) ||
+        DEFAULT_COVER;
+      const artworkSmall = safeHttpUrl(art['150x150']) || artwork;
+      const permalink =
+        typeof item.permalink === 'string' && item.permalink.startsWith('/')
+          ? `https://audius.co${item.permalink}`
+          : '';
+      const id = String(item.id);
+
+      return {
+        id,
+        title: item.title || 'Tanpa Judul',
+        artist: item.user?.name || item.user?.handle || 'Artis Tidak Diketahui',
+        genre: item.genre || '',
+        duration: Number.isFinite(item.duration) ? item.duration : 0,
+        plays: Number.isFinite(item.play_count) ? item.play_count : null,
+        artwork,
+        artworkSmall,
+        streamUrl: `${API_BASE}/tracks/${encodeURIComponent(id)}/stream?app_name=${encodeURIComponent(APP_NAME)}`,
+        sourceUrl: safeHttpUrl(permalink),
+        isLocal: false
+      };
+    }
+
+    function updateNavUi() {
+      el.tabTrending.classList.toggle('active', state.view === 'trending');
+      el.tabSearch.classList.toggle('active', state.view === 'search');
+      el.tabFavorites.classList.toggle('active', state.view === 'favorites');
+      el.tabLocal.classList.toggle('active', state.view === 'local');
+
+      el.trendingFilters.classList.toggle('hidden', state.view !== 'trending');
+      el.localDropzone.classList.toggle('hidden', state.view !== 'local');
+      el.clearLocalBtn.classList.toggle('hidden', state.view !== 'local' || state.localTracks.length === 0);
+      el.loadMoreWrap.classList.toggle('hidden', !(state.view === 'search' && state.searchHasMore));
+    }
+
+    function updatePlayButton() {
+      const playing = !el.audio.paused && Boolean(state.currentTrack);
+      el.playBtn.innerHTML = playing ? PAUSE_SVG : PLAY_SVG;
+    }
+
+    function updatePlayerLike() {
+      if (!state.currentTrack || state.currentTrack.isLocal) {
+        el.playerLikeBtn.style.visibility = 'hidden';
+        return;
+      }
+      el.playerLikeBtn.style.visibility = 'visible';
+      const liked = isFavorite(state.currentTrack.id);
+      el.playerLikeBtn.innerHTML = liked ? HEART_FILLED : HEART_OUTLINE;
+      el.playerLikeBtn.classList.toggle('liked', liked);
+    }
+
+    function updateVolumeIcon() {
+      const muted = el.audio.muted || el.audio.volume === 0;
+      el.muteBtn.innerHTML = muted ? VOL_OFF_SVG : VOL_ON_SVG;
+    }
+
+    function getActiveList() {
+      if (state.view === 'search') return state.searchTracks;
+      if (state.view === 'favorites') return state.favorites;
+      if (state.view === 'local') return state.localTracks;
+      return state.trendingTracks;
+    }
+
+    function renderCurrentView() {
+      updateNavUi();
+      const list = getActiveList();
+      el.trackGrid.innerHTML = '';
+
+      if (list.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        if (state.view === 'favorites') {
+          empty.textContent = 'Belum ada lagu favorit. Tekan ikon hati pada lagu Audius untuk menyimpannya di browser.';
+        } else if (state.view === 'local') {
+          empty.textContent = 'Belum ada file MP3 lokal yang dimuat. Tambahkan file dari perangkatmu untuk diputar penuh.';
+        } else if (state.view === 'search') {
+          empty.textContent = state.searchQuery
+            ? `Tidak ditemukan lagu yang bisa diputar penuh untuk "${state.searchQuery}". Coba kata kunci lain.`
+            : 'Ketik judul lagu, artis, atau genre (misalnya lofi, synthwave, jazz, remix) di kolom pencarian.';
+        } else {
+          empty.textContent = 'Belum ada lagu ditampilkan.';
+        }
+        el.trackGrid.appendChild(empty);
+        return;
+      }
+
+      list.forEach((track, idx) => {
+        const isCurrent = state.currentTrack && state.currentTrack.id === track.id;
+        const card = document.createElement('article');
+        card.className = `card${isCurrent ? ' playing' : ''}`;
+        card.addEventListener('click', () => {
+          if (isCurrent) {
+            togglePlayPause();
+          } else {
+            state.consecutiveErrors = 0;
+            playTrack(idx, [...list]);
+          }
+        });
+
+        const coverWrap = document.createElement('div');
+        coverWrap.className = 'cover-wrap';
+
+        const img = document.createElement('img');
+        img.className = 'cover';
+        img.alt = `${track.title} — ${track.artist}`;
+        img.loading = 'lazy';
+        img.src = track.artwork || DEFAULT_COVER;
+        img.onerror = () => {
+          if (track.artworkSmall && img.src !== track.artworkSmall) {
+            img.src = track.artworkSmall;
+          } else if (img.src !== DEFAULT_COVER) {
+            img.src = DEFAULT_COVER;
+          }
+        };
+        coverWrap.appendChild(img);
+
+        if (track.duration > 0) {
+          const pill = document.createElement('span');
+          pill.className = 'dur-pill';
+          pill.textContent = formatTime(track.duration);
+          coverWrap.appendChild(pill);
+        }
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'card-play';
+        playBtn.setAttribute('aria-label', `Putar ${track.title}`);
+        playBtn.innerHTML = isCurrent && !el.audio.paused ? PAUSE_SVG : PLAY_SVG;
+        playBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (isCurrent) {
+            togglePlayPause();
+          } else {
+            state.consecutiveErrors = 0;
+            playTrack(idx, [...list]);
+          }
+        });
+        coverWrap.appendChild(playBtn);
+
+        const title = document.createElement('div');
+        title.className = 'card-title';
+        title.textContent = track.title;
+
+        const artist = document.createElement('div');
+        artist.className = 'card-artist';
+        artist.textContent = track.artist;
+
+        const metaText = [track.genre, formatPlays(track.plays)].filter(Boolean).join(' • ');
+        const meta = document.createElement('div');
+        meta.className = 'card-meta';
+        meta.textContent = track.isLocal ? 'Audio Lokal • Full Track' : (metaText || 'Audius • Full Track');
+
+        const footer = document.createElement('div');
+        footer.className = 'card-footer';
+
+        if (track.isLocal) {
+          const rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'remove-btn';
+          rmBtn.textContent = 'Hapus';
+          rmBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeLocalTrack(track.id);
+          });
+          footer.appendChild(rmBtn);
+        } else if (track.sourceUrl) {
+          const link = document.createElement('a');
+          link.className = 'source-link';
+          link.href = track.sourceUrl;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = 'Audius';
+          link.addEventListener('click', (e) => e.stopPropagation());
+          footer.appendChild(link);
+        } else {
+          footer.appendChild(document.createElement('span'));
+        }
+
+        if (!track.isLocal) {
+          const liked = isFavorite(track.id);
+          const likeBtn = document.createElement('button');
+          likeBtn.type = 'button';
+          likeBtn.className = `icon-btn${liked ? ' liked' : ''}`;
+          likeBtn.setAttribute('aria-label', liked ? 'Hapus dari favorit' : 'Tambah ke favorit');
+          likeBtn.innerHTML = liked ? HEART_FILLED : HEART_OUTLINE;
+          likeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleFavorite(track);
+          });
+          footer.appendChild(likeBtn);
+        }
+
+        card.appendChild(coverWrap);
+        card.appendChild(title);
+        card.appendChild(artist);
+        card.appendChild(meta);
+        card.appendChild(footer);
+        el.trackGrid.appendChild(card);
+      });
+    }
+
+    async function loadTrending() {
+      state.view = 'trending';
+      const label = state.genre || 'Semua Genre';
+      el.sectionTitle.textContent = `Trending — ${label}`;
+      updateNavUi();
+
+      const cacheKey = `${state.genre}|${state.time}`;
+      if (trendingCache.has(cacheKey)) {
+        state.trendingTracks = trendingCache.get(cacheKey);
+        setStatus(`Menampilkan ${state.trendingTracks.length} lagu penuh dari Audius.`);
+        renderCurrentView();
+        return;
+      }
+
+      const seq = ++state.requestSeq;
+      setStatus(`Memuat lagu trending (${label})...`);
+      el.trackGrid.innerHTML = '';
+
+      try {
+        const params = new URLSearchParams({
+          time: state.time,
+          limit: String(TRENDING_LIMIT),
+          app_name: APP_NAME
+        });
+        if (state.genre) params.set('genre', state.genre);
+
+        const res = await fetch(`${API_BASE}/tracks/trending?${params.toString()}`);
+        if (!res.ok) throw new Error(`Gagal memuat trending (HTTP ${res.status}).`);
+        const json = await res.json();
+        if (seq !== state.requestSeq) return;
+
+        const raw = Array.isArray(json?.data) ? json.data : [];
+        const tracks = raw.map(normalizeAudiusTrack).filter(Boolean);
+        trendingCache.set(cacheKey, tracks);
+        state.trendingTracks = tracks;
+
+        setStatus(`Menampilkan ${tracks.length} lagu penuh yang siap diputar (tanpa batas 30 detik).`);
+        renderCurrentView();
+      } catch (err) {
+        if (seq !== state.requestSeq) return;
+        state.trendingTracks = [];
+        setStatus(err.message || 'Gagal terhubung ke Audius API. Periksa koneksi internetmu.', true);
+        renderCurrentView();
+      }
+    }
+
+    async function searchTracks(rawQuery, append = false) {
+      const q = rawQuery.trim();
+      if (!q) return;
+
+      state.view = 'search';
+      state.searchQuery = q;
+      if (!append) {
+        state.searchOffset = 0;
+        state.searchTracks = [];
+        state.searchHasMore = false;
+      }
+
+      el.sectionTitle.textContent = `Hasil pencarian: "${q}"`;
+      updateNavUi();
+
+      const seq = ++state.requestSeq;
+      setStatus(append ? `Memuat lagu tambahan untuk "${q}"...` : `Mencari lagu penuh "${q}" di Audius...`);
+      if (!append) el.trackGrid.innerHTML = '';
+      el.loadMoreBtn.disabled = true;
+
+      try {
+        const params = new URLSearchParams({
+          query: q,
+          limit: String(SEARCH_LIMIT),
+          offset: String(state.searchOffset),
+          app_name: APP_NAME
+        });
+        const res = await fetch(`${API_BASE}/tracks/search?${params.toString()}`);
+        if (!res.ok) throw new Error(`Pencarian gagal (HTTP ${res.status}).`);
+        const json = await res.json();
+        if (seq !== state.requestSeq) return;
+
+        const raw = Array.isArray(json?.data) ? json.data : [];
+        const tracks = raw.map(normalizeAudiusTrack).filter(Boolean);
+
+        state.searchOffset += raw.length;
+        state.searchHasMore = raw.length === SEARCH_LIMIT;
+        state.searchTracks = append ? [...state.searchTracks, ...tracks] : tracks;
+
+        setStatus(
+          state.searchTracks.length
+            ? `Menampilkan ${state.searchTracks.length} lagu penuh dari Audius.`
+            : `Tidak ditemukan lagu yang bisa diputar penuh untuk "${q}".`
+        );
+        renderCurrentView();
+      } catch (err) {
+        if (seq !== state.requestSeq) return;
+        setStatus(err.message || 'Terjadi kesalahan saat mencari lagu.', true);
+        if (!append) renderCurrentView();
+      } finally {
+        el.loadMoreBtn.disabled = false;
+      }
+    }
+
+    function addLocalFiles(fileList) {
+      const files = Array.from(fileList).filter(
+        (file) => file.type.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|flac|aac)$/i.test(file.name)
+      );
+      if (files.length === 0) {
+        setStatus('Pilih file audio yang valid (MP3, WAV, M4A, OGG, FLAC, AAC).', true);
+        return;
+      }
+
+      files.forEach((file) => {
+        state.localTracks.push({
+          id: `local_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          title: file.name.replace(/\.[^/.]+$/, ''),
+          artist: 'File Lokal',
+          genre: 'Audio Lokal',
+          duration: 0,
+          plays: null,
+          artwork: DEFAULT_COVER,
+          artworkSmall: DEFAULT_COVER,
+          streamUrl: URL.createObjectURL(file),
+          sourceUrl: '',
+          isLocal: true
+        });
+      });
+
+      el.localCount.textContent = String(state.localTracks.length);
+      state.view = 'local';
+      el.sectionTitle.textContent = 'Musik Lokal';
+      setStatus(`${files.length} file lokal ditambahkan dan siap diputar penuh.`);
+      renderCurrentView();
+    }
+
+    function removeLocalTrack(id) {
+      const idx = state.localTracks.findIndex((t) => t.id === id);
+      if (idx === -1) return;
+      const [removed] = state.localTracks.splice(idx, 1);
+      if (removed?.streamUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(removed.streamUrl);
+      }
+
+      if (state.currentTrack && state.currentTrack.id === id) {
+        el.audio.pause();
+        el.audio.removeAttribute('src');
+        el.audio.load();
+        state.currentTrack = null;
+        state.currentIndex = -1;
+        el.playerTitle.textContent = 'Belum ada lagu diputar';
+        el.playerArtist.textContent = 'Klik lagu mana saja untuk memutar penuh';
+        el.playerCover.src = DEFAULT_COVER;
+        el.playerSourceTag.classList.add('hidden');
+        el.playerSourceLink.classList.add('hidden');
+        el.currentTime.textContent = '0:00';
+        el.totalTime.textContent = '0:00';
+        el.seekBar.value = '0';
+        updatePlayButton();
+        updatePlayerLike();
+      }
+
+      state.queue = state.queue.filter((t) => t.id !== id);
+      el.localCount.textContent = String(state.localTracks.length);
+      renderCurrentView();
+    }
+
+    function clearAllLocalTracks() {
+      const wasLocalPlaying = Boolean(state.currentTrack?.isLocal);
+      state.localTracks.forEach((t) => {
+        if (t.streamUrl?.startsWith('blob:')) URL.revokeObjectURL(t.streamUrl);
+      });
+      state.localTracks = [];
+      state.queue = state.queue.filter((t) => !t.isLocal);
+      el.localCount.textContent = '0';
+
+      if (wasLocalPlaying) {
+        el.audio.pause();
+        el.audio.removeAttribute('src');
+        el.audio.load();
+        state.currentTrack = null;
+        state.currentIndex = -1;
+        el.playerTitle.textContent = 'Belum ada lagu diputar';
+        el.playerArtist.textContent = 'Klik lagu mana saja untuk memutar penuh';
+        el.playerCover.src = DEFAULT_COVER;
+        el.playerSourceTag.classList.add('hidden');
+        el.playerSourceLink.classList.add('hidden');
+        el.currentTime.textContent = '0:00';
+        el.totalTime.textContent = '0:00';
+        el.seekBar.value = '0';
+        updatePlayButton();
+        updatePlayerLike();
+      }
+
+      setStatus('Semua lagu lokal dihapus dari sesi ini.');
+      renderCurrentView();
+    }
+
+    function playTrack(index, queueList) {
+      if (Array.isArray(queueList)) state.queue = queueList;
+      const track = state.queue[index];
+      if (!track) return;
+
+      state.currentIndex = index;
+      state.currentTrack = track;
+
+      el.playerTitle.textContent = track.title;
+      el.playerArtist.textContent = track.artist;
+      el.playerCover.src = track.artwork || DEFAULT_COVER;
+      el.playerSourceTag.textContent = track.isLocal ? 'LOKAL • FULL' : 'AUDIUS • FULL';
+      el.playerSourceTag.classList.remove('hidden');
+
+      if (!track.isLocal && track.sourceUrl) {
+        el.playerSourceLink.href = track.sourceUrl;
+        el.playerSourceLink.classList.remove('hidden');
+      } else {
+        el.playerSourceLink.classList.add('hidden');
+      }
+
+      updatePlayerLike();
+      el.audio.src = track.streamUrl;
+      el.audio.currentTime = 0;
+      el.seekBar.value = '0';
+      el.currentTime.textContent = '0:00';
+      el.totalTime.textContent = track.duration > 0 ? formatTime(track.duration) : '0:00';
+
+      el.audio.play().catch(() => {
+        setStatus('Browser memblokir putar otomatis. Klik tombol Putar untuk memulai.', true);
+        updatePlayButton();
+      });
+
+      renderCurrentView();
+    }
+
+    function togglePlayPause() {
+      if (!state.currentTrack) {
+        const list = getActiveList();
+        if (list.length > 0) {
+          state.consecutiveErrors = 0;
+          playTrack(0, [...list]);
+        }
+        return;
+      }
+      if (el.audio.paused) {
+        el.audio.play().catch(() => {
+          setStatus('Gagal memutar lagu ini. Coba lagu berikutnya.', true);
+        });
+      } else {
+        el.audio.pause();
+      }
+    }
+
+    function playNext(fromEnded = false) {
+      if (state.queue.length === 0) return;
+
+      if (fromEnded && state.repeatMode === 'one') {
+        el.audio.currentTime = 0;
+        el.audio.play().catch(() => {});
+        return;
+      }
+
+      let nextIndex;
+      if (state.shuffle && state.queue.length > 1) {
+        do {
+          nextIndex = Math.floor(Math.random() * state.queue.length);
+        } while (nextIndex === state.currentIndex);
+      } else {
+        nextIndex = state.currentIndex + 1;
+        if (nextIndex >= state.queue.length) {
+          if (fromEnded && state.repeatMode === 'off') {
+            updatePlayButton();
+            renderCurrentView();
+            return;
+          }
+          nextIndex = 0;
+        }
+      }
+      playTrack(nextIndex);
+    }
+
+    function playPrev() {
+      if (state.queue.length === 0) return;
+      if (el.audio.currentTime > 3) {
+        el.audio.currentTime = 0;
+        return;
+      }
+      const prevIndex = state.currentIndex <= 0 ? state.queue.length - 1 : state.currentIndex - 1;
+      playTrack(prevIndex);
+    }
+
+    // Event listeners
+    el.tabTrending.addEventListener('click', () => loadTrending());
+
+    el.tabSearch.addEventListener('click', () => {
+      state.view = 'search';
+      el.sectionTitle.textContent = state.searchQuery
+        ? `Hasil pencarian: "${state.searchQuery}"`
+        : 'Pencarian Lagu Full';
+      setStatus(
+        state.searchTracks.length
+          ? `Menampilkan ${state.searchTracks.length} lagu penuh dari Audius.`
+          : 'Ketik kata kunci di kolom pencarian atas.'
+      );
+      renderCurrentView();
+      el.searchInput.focus();
+    });
+
+    el.tabFavorites.addEventListener('click', () => {
+      state.view = 'favorites';
+      el.sectionTitle.textContent = 'Lagu Favorit';
+      setStatus(`Total ${state.favorites.length} lagu favorit tersimpan di browser ini.`);
+      renderCurrentView();
+    });
+
+    el.tabLocal.addEventListener('click', () => {
+      state.view = 'local';
+      el.sectionTitle.textContent = 'Musik Lokal';
+      setStatus(`Total ${state.localTracks.length} file lokal siap diputar penuh.`);
+      renderCurrentView();
+    });
+
+    el.searchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      searchTracks(el.searchInput.value, false);
+    });
+
+    el.loadMoreBtn.addEventListener('click', () => {
+      if (state.searchQuery && state.searchHasMore) {
+        searchTracks(state.searchQuery, true);
+      }
+    });
+
+    el.genreChips.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      el.genreChips.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.genre = chip.dataset.genre || '';
+      loadTrending();
+    });
+
+    el.timeSelect.addEventListener('change', () => {
+      state.time = el.timeSelect.value;
+      loadTrending();
+    });
+
+    el.localFileInput.addEventListener('change', (e) => {
+      if (e.target.files?.length) addLocalFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    el.clearLocalBtn.addEventListener('click', clearAllLocalTracks);
+
+    ['dragenter', 'dragover'].forEach((evtName) => {
+      el.localDropzone.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        el.localDropzone.classList.add('dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach((evtName) => {
+      el.localDropzone.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        el.localDropzone.classList.remove('dragover');
+      });
+    });
+
+    el.localDropzone.addEventListener('drop', (e) => {
+      if (e.dataTransfer?.files?.length) addLocalFiles(e.dataTransfer.files);
+    });
+
+    el.playBtn.addEventListener('click', togglePlayPause);
+    el.nextBtn.addEventListener('click', () => {
+      state.consecutiveErrors = 0;
+      playNext(false);
+    });
+    el.prevBtn.addEventListener('click', () => {
+      state.consecutiveErrors = 0;
+      playPrev();
+    });
+    el.playerLikeBtn.addEventListener('click', () => toggleFavorite(state.currentTrack));
+
+    el.shuffleBtn.addEventListener('click', () => {
+      state.shuffle = !state.shuffle;
+      el.shuffleBtn.classList.toggle('active', state.shuffle);
+    });
+
+    el.repeatBtn.addEventListener('click', () => {
+      const modes = ['off', 'all', 'one'];
+      state.repeatMode = modes[(modes.indexOf(state.repeatMode) + 1) % modes.length];
+      el.repeatBtn.classList.toggle('active', state.repeatMode !== 'off');
+      const labels = { off: 'Ulangi (Off)', all: 'Ulangi Semua', one: 'Ulangi Satu Lagu' };
+      el.repeatBtn.title = labels[state.repeatMode];
+    });
+
+    el.seekBar.addEventListener('input', () => {
+      state.isSeeking = true;
+      if (Number.isFinite(el.audio.duration) && el.audio.duration > 0) {
+        const previewSec = (Number(el.seekBar.value) / 100) * el.audio.duration;
+        el.currentTime.textContent = formatTime(previewSec);
+      }
+    });
+
+    el.seekBar.addEventListener('change', () => {
+      if (Number.isFinite(el.audio.duration) && el.audio.duration > 0) {
+        el.audio.currentTime = (Number(el.seekBar.value) / 100) * el.audio.duration;
+      }
+      state.isSeeking = false;
+    });
+
+    el.volumeBar.addEventListener('input', () => {
+      const val = Number(el.volumeBar.value);
+      el.audio.volume = val;
+      el.audio.muted = val === 0;
+      if (val > 0) state.lastVolume = val;
+      updateVolumeIcon();
+    });
+
+    el.muteBtn.addEventListener('click', () => {
+      if (el.audio.muted || el.audio.volume === 0) {
+        const restore = state.lastVolume > 0 ? state.lastVolume : 0.8;
+        el.audio.muted = false;
+        el.audio.volume = restore;
+        el.volumeBar.value = String(restore);
+      } else {
+        state.lastVolume = el.audio.volume;
+        el.audio.muted = true;
+        el.volumeBar.value = '0';
+      }
+      updateVolumeIcon();
+    });
+
+    // Keyboard shortcut: Spasi untuk Play/Pause
+    document.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlayPause();
+      }
+    });
+
+    // Audio events
+    el.audio.addEventListener('playing', () => {
+      state.consecutiveErrors = 0;
+      updatePlayButton();
+      renderCurrentView();
+    });
+
+    el.audio.addEventListener('pause', () => {
+      updatePlayButton();
+      renderCurrentView();
+    });
+
+    el.audio.addEventListener('loadedmetadata', () => {
+      if (Number.isFinite(el.audio.duration) && el.audio.duration > 0) {
+        el.totalTime.textContent = formatTime(el.audio.duration);
+        if (state.currentTrack?.isLocal) {
+          state.currentTrack.duration = el.audio.duration;
+        }
+      }
+    });
+
+    el.audio.addEventListener('timeupdate', () => {
+      if (state.isSeeking) return;
+      el.currentTime.textContent = formatTime(el.audio.currentTime);
+      const dur = Number.isFinite(el.audio.duration) && el.audio.duration > 0 ? el.audio.duration : 0;
+      if (dur > 0) {
+        el.seekBar.value = String((el.audio.currentTime / dur) * 100);
+      }
+    });
+
+    el.audio.addEventListener('ended', () => playNext(true));
+
+    el.audio.addEventListener('error', () => {
+      if (!state.currentTrack) return;
+      state.consecutiveErrors += 1;
+      if (!state.currentTrack.isLocal && state.queue.length > 1 && state.consecutiveErrors < 3) {
+        setStatus('Stream lagu ini sedang bermasalah, otomatis pindah ke lagu berikutnya...', true);
+        playNext(false);
+      } else {
+        setStatus('Gagal memutar file audio ini. Periksa koneksi internet atau pilih lagu lain.', true);
+        updatePlayButton();
+      }
+    });
+
+    // Inisialisasi
+    saveFavorites();
+    updatePlayerLike();
+    loadTrending();
+  </script>
+</body>
+</html>
